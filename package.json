@@ -1,0 +1,18 @@
+{
+  "name": "collab-ide",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix worker install && npm --prefix client install",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix worker run typecheck && npm --prefix client run typecheck",
+    "build": "npm --prefix server run build && npm --prefix worker run build && npm --prefix client run build",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "docker:build": "docker build -f sandboxes/cpp.Dockerfile -t collab-ide-sandbox-cpp:latest . && docker build -f sandboxes/python.Dockerfile -t collab-ide-sandbox-python:latest .",
+    "dev:server": "npm --prefix server run dev",
+    "dev:worker": "npm --prefix worker run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "bash -c 'npm --prefix server run dev & p1=$!; npm --prefix worker run dev & p2=$!; npm --prefix client run dev & p3=$!; trap \"kill -TERM $p1 $p2 $p3 2>/dev/null; wait\" INT TERM EXIT; wait'"
+  }
+}
