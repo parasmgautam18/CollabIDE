@@ -93,7 +93,16 @@ export function CodeEditor({
   const [editorInstance, setEditorInstance] =
     useState<MonacoEditorInstance | null>(null);
   const [editorModel, setEditorModel] = useState<MonacoTextModel>(null);
+  const [hasDisconnected, setHasDisconnected] = useState(false);
   const runShortcutRef = useRef(onRunShortcut);
+
+  useEffect(() => {
+    if (connectionStatus === 'disconnected') {
+      setHasDisconnected(true);
+    } else if (connectionStatus === 'connected') {
+      setHasDisconnected(false);
+    }
+  }, [connectionStatus]);
 
   useEffect(() => {
     runShortcutRef.current = onRunShortcut;
@@ -222,6 +231,8 @@ export function CodeEditor({
   }, [editorInstance, modelPath]);
 
   const remoteCount = users.filter((user) => !user.isLocal).length;
+  const showDisconnectedBanner = !isSynced && hasDisconnected;
+  const configuredWsUrl = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#0d1117]">
@@ -235,10 +246,16 @@ export function CodeEditor({
           <span className="font-mono text-xs font-medium text-slate-200">
             {meta.fileName}
           </span>
-          {!isSynced && (
+          {!isSynced && !hasDisconnected && (
             <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
               <Loader2 className="h-2.5 w-2.5 animate-spin" />
               Syncing...
+            </span>
+          )}
+          {showDisconnectedBanner && (
+            <span className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-300">
+              <WifiOff className="h-2.5 w-2.5" />
+              Read-only · Offline
             </span>
           )}
         </div>
@@ -261,6 +278,34 @@ export function CodeEditor({
           )}
         </div>
       </div>
+
+      {showDisconnectedBanner && (
+        <div
+          role="alert"
+          className="flex shrink-0 items-start gap-2.5 border-b border-rose-500/25 bg-rose-950/35 px-3.5 py-2 text-xs text-rose-200"
+        >
+          <WifiOff className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+          <p className="leading-snug">
+            <span className="font-semibold text-rose-100">
+              Cannot reach the real-time sync server.
+            </span>{' '}
+            The editor stays read-only until connected. Make sure the Node WebSocket server is
+            running
+            {configuredWsUrl ? (
+              <>
+                {' '}
+                at <code className="rounded bg-rose-900/50 px-1 font-mono text-[11px]">{configuredWsUrl}</code>
+              </>
+            ) : (
+              <>
+                , or set <code className="rounded bg-rose-900/50 px-1 font-mono text-[11px]">VITE_WS_URL</code> (e.g.{' '}
+                <code className="rounded bg-rose-900/50 px-1 font-mono text-[11px]">wss://api.yourdomain.com/ws</code>) and redeploy if hosted on Vercel
+              </>
+            )}
+            .
+          </p>
+        </div>
+      )}
 
       <div className="relative min-h-0 flex-1">
         <Editor
